@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>1인회사 실적 대시보드</title>
+<style>
+.viz-root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;--border:rgba(11,11,11,.10);--series:#257de0;--series-soft:#cce3fd;--good:#0aac23;--good-ink:#006c10;--warn:#fbb315;--paid:#6a4ce2}
+@media (prefers-color-scheme: dark){.viz-root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--border:rgba(255,255,255,.10);--series:#338ced;--series-soft:#1757ac;--good:#0aac23;--good-ink:#53c556;--warn:#fbb315;--paid:#9887ef}}
+*{box-sizing:border-box}body{margin:0}
+.viz-root{background:var(--page);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI","Malgun Gothic",sans-serif;min-height:100vh}
+.wrap{max-width:1120px;margin:auto;padding:28px 20px 60px}
+header h1{font-size:26px;margin:0 0 4px;letter-spacing:-.02em}header p{margin:0;color:var(--ink2)}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px}nav a{font-size:13px;color:var(--ink);text-decoration:none;border:1px solid var(--border);background:var(--surface);padding:6px 11px;border-radius:999px}nav a:hover{border-color:var(--series)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.tile{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.tile-label{font-size:12.5px;color:var(--ink2)}.tile-value{font-size:24px;font-weight:700;letter-spacing:-.01em}.tile-value.na{font-size:17px;color:var(--ink2);font-weight:600}.tile-sub{font-size:11.5px;color:var(--ink2)}
+.timeline{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0;margin:8px 0 22px}
+.timeline li{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;border-top:4px solid var(--series)}
+.timeline li.past{opacity:.55;border-top-color:var(--axis)}.timeline li.today{border-top-color:var(--good)}
+.ms-d{font-weight:800;font-size:20px}.ms-date{font-size:12px;color:var(--ink2)}.ms-name{font-weight:650;margin-top:4px}.ms-what{font-size:13px;color:var(--ink2)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(480px,1fr));gap:16px}
+.card{min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px 20px;scroll-margin-top:12px}
+.card .tiles{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.card .tile{background:var(--page)}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.co{font-size:12px;font-weight:750;letter-spacing:.08em;color:var(--ink2)}
+.card h2{font-size:20px;margin:2px 0 0}.card h3{font-size:13.5px;margin:14px 0 8px;color:var(--ink2);font-weight:650}
+.desc,.next,.goal-note{font-size:13.5px;color:var(--ink2);margin:8px 0}.desc a{color:var(--series)}
+.pill{display:inline-block;font-size:12.5px;font-weight:650;padding:4px 10px;border-radius:999px;border:1px solid var(--border);white-space:nowrap}
+.pill.ok{color:var(--good-ink)}.pill.warn{color:var(--ink)}.pill.warn::first-letter{color:var(--warn)}.pill.paid{color:var(--paid)}.pill.free{color:var(--series)}.pill.neutral{color:var(--ink2)}
+.fresh{margin:6px 0}
+.meter{margin:8px 0 10px}.meter-head{display:flex;justify-content:space-between;font-size:13px}.meter-val{font-variant-numeric:tabular-nums;color:var(--ink2)}
+.track{height:10px;background:var(--grid);border-radius:999px;overflow:hidden;margin-top:4px}
+.fill{height:100%;background:var(--series);border-radius:999px;min-width:0}.fill.done{background:var(--good)}
+.fill.unknown{background:repeating-linear-gradient(45deg,var(--grid) 0 6px,var(--axis) 6px 8px)}
+.meter-note{font-size:11.5px;color:var(--ink2);margin-top:2px}
+.chart{width:100%;height:auto;display:block}.chart .grid{stroke:var(--grid);stroke-width:1}.chart .axis{stroke:var(--axis);stroke-width:1}
+.chart .tick{fill:var(--ink2);font-size:11px;font-variant-numeric:tabular-nums}.chart .bar{fill:var(--series)}.chart .hit{fill:transparent;cursor:default}.chart .hit:hover{fill:var(--series-soft);fill-opacity:.25}
+.empty{color:var(--ink2);font-size:13px}
+.card.hold{opacity:.85}.card.wide{grid-column:1/-1}.where{font-size:13px;margin:6px 0}.scroll{overflow-x:auto}table.left td,table.left th{text-align:left}
+details{margin-top:10px;font-size:13px}summary{cursor:pointer;color:var(--ink2)}
+table{border-collapse:collapse;width:100%;margin-top:8px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:5px 8px;border-bottom:1px solid var(--grid)}th:first-child,td:first-child{text-align:left}th{color:var(--ink2);font-weight:600}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);font-size:12.5px;padding:5px 8px;border-radius:6px;display:none;z-index:9}
+footer{margin-top:28px;font-size:12.5px;color:var(--ink2)}footer li{margin:3px 0}
+@media (max-width:560px){.grid{grid-template-columns:1fr}.timeline{grid-template-columns:1fr}.wrap{padding:20px 12px 40px}}
+</style></head>
+<body><div class="viz-root"><div class="wrap">
+<header><h1>1인회사 실적 대시보드</h1><p>갱신 2026-12-10 21:38 KST · 매일 오전 자동 갱신 · 읽기 전용 기록으로 만든 화면입니다</p></header>
+<nav><a href="#tesservale">TESSERVALE STUDIO</a><a href="#nova-labs">NOVA LABS</a><a href="#nova-works">NOVA WORKS</a><a href="#veltrix">VELTRIX STUDIO</a><a href="#nova-one">NOVA ONE</a><a href="#postings">게시 현황</a></nav>
+<div class="tiles"><div class="tile"><div class="tile-label">공개 상품</div><div class="tile-value">3</div><div class="tile-sub">유료 1 · 무료 2</div></div><div class="tile"><div class="tile-label">누적 조회 (itch)</div><div class="tile-value">11</div></div><div class="tile"><div class="tile-label">다운로드</div><div class="tile-value">1</div></div><div class="tile"><div class="tile-label">판매 · 매출</div><div class="tile-value">0건 · $0.00</div></div><div class="tile"><div class="tile-label">설문 응답</div><div class="tile-value">0</div><div class="tile-sub">NOVA WORKS</div></div><div class="tile"><div class="tile-label">구매의향</div><div class="tile-value">0</div><div class="tile-sub">댓글 + 설문 Yes</div></div></div>
+<h3 style="margin:18px 0 0;font-size:14px;color:var(--ink2)">판단 일정</h3>
+<ul class="timeline"><li class=""><div class="ms-d">D-6</div><div class="ms-date">2026-12-16</div><div class="ms-name">1차 점검</div><div class="ms-what">세 상품 첫 주 수치 확인</div></li><li class=""><div class="ms-d">D-13</div><div class="ms-date">2026-12-23</div><div class="ms-name">중간 점검</div><div class="ms-what">구매의향·사업성 중간 판단</div></li><li class=""><div class="ms-d">D-29</div><div class="ms-date">2027-01-08</div><div class="ms-name">최종 판단</div><div class="ms-what">유료 전환 또는 폐기</div></li></ul>
+<div class="grid"><section class="card" id="tesservale">
+<div class="card-head"><div><div class="co">TESSERVALE STUDIO</div><h2>Fourfold Evidence</h2></div><span class="pill paid">● 유료 판매 중</span></div>
+<p class="desc">논리 추리 사건집 4편 (첫 사건 무료 체험판) · 최소 $2.49 (체험판 무료) · itch.io · <a href="https://ingne.itch.io/fourfold-evidence" target="_blank" rel="noopener">페이지 열기 ↗</a></p>
+<div class="fresh"><span class="pill ok">✓ 오늘 12/10 기록</span></div>
+<p class="where">게시 위치: itch.io · 상품 페이지 · itch.io 커뮤니티 · 출시 공지</p>
+<div class="tiles"><div class="tile"><div class="tile-label">누적 조회</div><div class="tile-value">7</div><div class="tile-sub">itch 대시보드 기준</div></div><div class="tile"><div class="tile-label">다운로드</div><div class="tile-value">1</div></div><div class="tile"><div class="tile-label">판매</div><div class="tile-value">0</div></div><div class="tile"><div class="tile-label">매출(총액)</div><div class="tile-value">$0.00</div></div><div class="tile"><div class="tile-label">댓글</div><div class="tile-value">0</div></div></div>
+
+<div class="chart-box"><h3>일별 조회수</h3><svg viewBox="0 0 560 150" role="img" aria-label="Fourfold Evidence 일별 조회수" class="chart"><line x1="28" x2="560" y1="128.0" y2="128.0" class="axis"/><text x="22" y="132.0" class="tick" text-anchor="end">0</text><line x1="28" x2="560" y1="71.0" y2="71.0" class="grid"/><text x="22" y="75.0" class="tick" text-anchor="end">3.5</text><line x1="28" x2="560" y1="14.0" y2="14.0" class="grid"/><text x="22" y="18.0" class="tick" text-anchor="end">7</text><path d="M280.0,128 V18.0 Q280.0,14.0 284.0,14.0 H304.0 Q308.0,14.0 308.0,18.0 V128 Z" class="bar"/><rect x="28.0" y="14" width="532.0" height="114" class="hit" data-tip="12/09 · 7회"><title>12/09 조회 7회</title></rect><text x="294.0" y="144" class="tick" text-anchor="middle">12/09</text></svg></div>
+<p class="goal-note">유료 상품이라 판매 수와 체험판 다운로드를 봅니다.</p>
+<details><summary>날짜별 기록 표</summary><table><thead><tr><th>기록일</th><th>누적 조회</th><th>다운로드</th><th>판매</th><th>댓글</th></tr></thead><tbody><tr><td>2026-12-10</td><td>7</td><td>1</td><td>0</td><td>0</td></tr></tbody></table></details>
+</section><section class="card" id="nova-labs">
+<div class="card-head"><div><div class="co">NOVA LABS</div><h2>Subtitle QC Lab</h2></div><span class="pill free">● 무료 공개</span></div>
+<p class="desc">자막 납품 검수 무료 체험 (다음 단계: $7 5사건 키트) · 무료 · itch.io · <a href="https://ingne.itch.io/subtitle-qc-lab" target="_blank" rel="noopener">페이지 열기 ↗</a></p>
+<div class="fresh"><span class="pill ok">✓ 오늘 12/10 기록</span></div>
+<p class="where">게시 위치: itch.io · 상품 페이지</p>
+<div class="tiles"><div class="tile"><div class="tile-label">누적 조회</div><div class="tile-value">4</div><div class="tile-sub">itch 대시보드 기준</div></div><div class="tile"><div class="tile-label">다운로드</div><div class="tile-value">0</div></div><div class="tile"><div class="tile-label">플레이</div><div class="tile-value na">미확인</div><div class="tile-sub">itch가 제공하지 않으면 미확인</div></div><div class="tile"><div class="tile-label">댓글</div><div class="tile-value">0</div></div></div>
+<div class="meters"><h3>유료 전환 조건까지</h3><div class="meter"><div class="meter-head"><span>누적 조회</span><span class="meter-val">4 / 100 (4%)</span></div><div class="track"><div class="fill" style="width:4.0%"></div></div></div><div class="meter"><div class="meter-head"><span>플레이</span><span class="meter-val">미확인 / 목표 30</span></div><div class="track"><div class="fill unknown" style="width:100%"></div></div><div class="meter-note">itch 요약 화면에 플레이 수가 없으면 미확인으로 남습니다.</div></div><div class="meter"><div class="meter-head"><span>$7 구매의향 (댓글)</span><span class="meter-val">0 / 3 (0%)</span></div><div class="track"><div class="fill" style="width:0.0%"></div></div></div></div>
+<div class="chart-box"><h3>일별 조회수</h3><svg viewBox="0 0 560 150" role="img" aria-label="Subtitle QC Lab 일별 조회수" class="chart"><line x1="28" x2="560" y1="128.0" y2="128.0" class="axis"/><text x="22" y="132.0" class="tick" text-anchor="end">0</text><line x1="28" x2="560" y1="71.0" y2="71.0" class="grid"/><text x="22" y="75.0" class="tick" text-anchor="end">2</text><line x1="28" x2="560" y1="14.0" y2="14.0" class="grid"/><text x="22" y="18.0" class="tick" text-anchor="end">4</text><path d="M280.0,128 V18.0 Q280.0,14.0 284.0,14.0 H304.0 Q308.0,14.0 308.0,18.0 V128 Z" class="bar"/><rect x="28.0" y="14" width="532.0" height="114" class="hit" data-tip="12/09 · 4회"><title>12/09 조회 4회</title></rect><text x="294.0" y="144" class="tick" text-anchor="middle">12/09</text></svg></div>
+<p class="goal-note">조건을 채우면 $7 키트 유료 심사로 넘어갑니다.</p>
+<details><summary>날짜별 기록 표</summary><table><thead><tr><th>기록일</th><th>누적 조회</th><th>다운로드</th><th>판매</th><th>댓글</th></tr></thead><tbody><tr><td>2026-12-10</td><td>4</td><td>0</td><td>미확인</td><td>0</td></tr></tbody></table></details>
+</section><section class="card" id="nova-works">
+<div class="card-head"><div><div class="co">NOVA WORKS</div><h2>Craft 체크리스트 + 설문</h2></div><span class="pill free">● 무료 공개</span></div>
+<p class="desc">자수·패턴 체크리스트 2종 (다음 단계: StitchPack $9, RoundLedger $7) · 무료 · Netlify · <a href="https://nova-works-checklists.netlify.app" target="_blank" rel="noopener">페이지 열기 ↗</a></p>
+<div class="fresh"><span class="pill ok">✓ 오늘 12/10 기록</span></div>
+<p class="where">게시 위치: Netlify · 웹사이트</p>
+<div class="tiles"><div class="tile"><div class="tile-label">유효 설문 응답</div><div class="tile-value">0</div></div><div class="tile"><div class="tile-label">StitchPack 구매의향</div><div class="tile-value">0</div><div class="tile-sub">$9 · Yes 응답</div></div><div class="tile"><div class="tile-label">RoundLedger 구매의향</div><div class="tile-value">0</div><div class="tile-sub">$7 · Yes 응답</div></div><div class="tile"><div class="tile-label">방문자 수</div><div class="tile-value na">미확인</div><div class="tile-sub">Netlify 무료 플랜은 제공 안 함</div></div><div class="tile"><div class="tile-label">무료 크레딧</div><div class="tile-value">30 / 300</div><div class="tile-sub">한도 초과 시 자동 정지(과금 없음)</div></div></div>
+<div class="meters"><h3>유료 전환 조건까지</h3><div class="meter"><div class="meter-head"><span>StitchPack 유효 응답</span><span class="meter-val">0 / 10 (0%)</span></div><div class="track"><div class="fill" style="width:0.0%"></div></div></div><div class="meter"><div class="meter-head"><span>StitchPack 구매의향 Yes</span><span class="meter-val">0 / 3 (0%)</span></div><div class="track"><div class="fill" style="width:0.0%"></div></div></div><div class="meter"><div class="meter-head"><span>RoundLedger 유효 응답</span><span class="meter-val">0 / 10 (0%)</span></div><div class="track"><div class="fill" style="width:0.0%"></div></div></div><div class="meter"><div class="meter-head"><span>RoundLedger 구매의향 Yes</span><span class="meter-val">0 / 3 (0%)</span></div><div class="track"><div class="fill" style="width:0.0%"></div></div></div></div>
+<div class="chart-box"><h3>누적 유효 설문 응답 (기록일 기준)</h3><svg viewBox="0 0 560 150" role="img" aria-label="누적 유효 설문 응답" class="chart"><line x1="28" x2="560" y1="128.0" y2="128.0" class="axis"/><text x="22" y="132.0" class="tick" text-anchor="end">0</text><line x1="28" x2="560" y1="71.0" y2="71.0" class="grid"/><text x="22" y="75.0" class="tick" text-anchor="end">0.5</text><line x1="28" x2="560" y1="14.0" y2="14.0" class="grid"/><text x="22" y="18.0" class="tick" text-anchor="end">1</text><rect x="28.0" y="14" width="532.0" height="114" class="hit" data-tip="12/10 · 0건"><title>12/10 조회 0건</title></rect><text x="294.0" y="144" class="tick" text-anchor="middle">12/10</text></svg></div>
+<p class="goal-note">상품별 조건을 채우면 유료 심사로 넘어갑니다. 유료 전 이름 변경 예정.</p>
+<details><summary>날짜별 기록 표</summary><table><thead><tr><th>기록일</th><th>유효 응답</th><th>StitchPack Yes</th><th>RoundLedger Yes</th><th>크레딧</th></tr></thead><tbody><tr><td>2026-12-10</td><td>0</td><td>0</td><td>0</td><td>30</td></tr></tbody></table></details>
+</section><section class="card hold" id="veltrix"><div class="card-head"><div><div class="co">VELTRIX STUDIO</div><h2>Beacon Six 외</h2></div><span class="pill neutral">⏸ 보류</span></div>
+<p class="desc">공개 재배포 금지·권리 미확인으로 비공개 검증 중</p><p class="next">다음 판단: 12/23 중간 점검 · 2027-01-08 유지·폐기 판단</p></section><section class="card hold" id="nova-one"><div class="card-head"><div><div class="co">NOVA ONE</div><h2>RoomProof · Proof Sheet 외</h2></div><span class="pill neutral">⏸ 보류</span></div>
+<p class="desc">기존 유료 후보 전부 보류, 신규 사업 검증 중</p><p class="next">다음 판단: 출시 조건 충족 시 별도 지시 · 2027-01-08 판단</p></section><section class="card wide" id="postings"><div class="card-head"><div><div class="co">게시 현황</div><h2>어디에 게시했나</h2></div></div>
+<p class="desc">플랫폼별: <span class="pill neutral">itch.io · 2건</span> <span class="pill neutral">itch.io 커뮤니티 · 1건</span> <span class="pill neutral">Netlify · 1건</span>  · 링크 응답은 매일 갱신 때 자동 확인합니다.</p>
+<div class="scroll"><table class="left"><thead><tr><th>회사</th><th>상품</th><th>플랫폼</th><th>유형</th><th>게시일</th><th>계정</th><th>링크</th><th>오늘 응답</th></tr></thead><tbody><tr><td>TESSERVALE STUDIO</td><td>Fourfold Evidence</td><td><b>itch.io</b></td><td>상품 페이지 (유료 $2.49+)</td><td>2026-12-09</td><td>itch ingne (대표 개인)</td><td><a href="https://ingne.itch.io/fourfold-evidence" target="_blank" rel="noopener">열기 ↗</a></td><td><span class="pill ok">✓ 정상 (HTTP 200)</span></td></tr><tr><td>TESSERVALE STUDIO</td><td>Fourfold Evidence</td><td><b>itch.io 커뮤니티</b></td><td>출시 공지 (Release Announcements, 1회)</td><td>2026-12-09</td><td>itch ingne (대표 개인)</td><td><a href="https://itch.io/t/7671962/fourfold-evidence-four-short-logic-mysteries-first-case-free" target="_blank" rel="noopener">열기 ↗</a></td><td><span class="pill ok">✓ 정상 (HTTP 200)</span></td></tr><tr><td>NOVA LABS</td><td>Subtitle QC Lab</td><td><b>itch.io</b></td><td>상품 페이지 (무료 HTML) + 구매의향 댓글 안내</td><td>2026-12-09</td><td>itch ingne (대표 개인)</td><td><a href="https://ingne.itch.io/subtitle-qc-lab" target="_blank" rel="noopener">열기 ↗</a></td><td><span class="pill ok">✓ 정상 (HTTP 200)</span></td></tr><tr><td>NOVA WORKS</td><td>Craft 체크리스트 + 설문</td><td><b>Netlify</b></td><td>웹사이트 (무료) + 구매의향 설문</td><td>2026-12-09</td><td>Netlify (대표 개인, Free 플랜)</td><td><a href="https://nova-works-checklists.netlify.app" target="_blank" rel="noopener">열기 ↗</a></td><td><span class="pill ok">✓ 정상 (HTTP 200)</span></td></tr></tbody></table></div>
+<details><summary>검토했지만 게시하지 않은 곳 (2건)</summary><div class="scroll"><table class="left"><thead><tr><th>회사</th><th>플랫폼</th><th>내용</th><th>결정일</th><th>이유</th></tr></thead><tbody><tr><td>NOVA WORKS</td><td><b>Digit-it Forum</b></td><td>연구 참가자 모집 글 / 관리자 문의</td><td>2026-12-10</td><td>모집 규정 불명확, 총괄 대표가 문의 보류 결정</td></tr><tr><td>VELTRIX STUDIO</td><td><b>Payhip</b></td><td>Beacon Six 유료 판매($4.99)</td><td>2026-12-09</td><td>보류된 유료 상품 게시 금지, 원본에 공개 재배포 금지</td></tr></tbody></table></div></details>
+</section></div>
+<footer><ul>
+<li>수치 출처: itch.io 대시보드(조회·다운로드·판매·댓글), Netlify Forms(설문). Claude Code가 매일 오전 읽기 전용으로 기록합니다.</li>
+<li>"미확인"은 플랫폼이 그 수치를 제공하지 않거나 그날 기록하지 못한 경우입니다. 추정값을 채워 넣지 않습니다. PC가 꺼진 날은 미측정으로 남습니다.</li>
+<li>구매의향은 실제 판매가 아닙니다. 테스트 응답은 제외했습니다. 개인정보는 기록하지 않습니다.</li>
+<li>유료 전환 조건은 각 회사 대표가 12/09에 정한 심사 기준이며, 판매 승인이 아닙니다.</li>
+</ul></footer>
+</div><div id="tip"></div></div>
+<script>
+const tip=document.getElementById('tip');
+document.querySelectorAll('.hit').forEach(el=>{
+  el.addEventListener('mousemove',e=>{tip.textContent=el.dataset.tip;tip.style.display='block';tip.style.left=(e.clientX+12)+'px';tip.style.top=(e.clientY-30)+'px';});
+  el.addEventListener('mouseleave',()=>tip.style.display='none');
+});
+</script></body></html>
